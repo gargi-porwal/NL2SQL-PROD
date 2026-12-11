@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NL2SQL Evaluation Engine — Diagnostic Dashboard</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-badge">NL2SQL EVAL</span>
+        <h1>Advanced NL2SQL Evaluation Engine</h1>
+      </div>
+      <span class="diagnostic-pill" title="Composite score is an internal diagnostic metric, not a standardized industry benchmark.">
+        Internal Diagnostic Metric · Not a Standardized Benchmark
+      </span>
+    </div>
+    <div class="topbar-controls">
+      <label class="inline-label">
+        Active Run:
+        <select id="runSelector"></select>
+      </label>
+      <button id="openRunModalBtn" class="btn btn-primary">+ Run Golden Dataset</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="mainTabs">
+    <button class="tab active" data-tab="overview">Overview &amp; History</button>
+    <button class="tab" data-tab="questions">Questions &amp; Case Inspector</button>
+    <button class="tab" data-tab="retrieval">Retrieval &amp; Failures</button>
+    <button class="tab" data-tab="compare">Before / After Comparison</button>
+    <button class="tab" data-tab="live">Live NL2SQL Executor</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Composite Score Component Breakdown</h2>
+            <span class="muted">Weighted Diagnostic Formula (35/25/15/10/10/5)</span>
+          </div>
+          <div id="compositeBreakdown" class="bars-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Performance by Difficulty &amp; Category</h2>
+            <span class="muted">Execution Accuracy vs Intent Alignment</span>
+          </div>
+          <div id="difficultyBreakdown" class="mini-grid"></div>
+          <div id="categoryBreakdown" class="bars-list" style="margin-top: 14px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Historical Evaluation Runs</h2>
+          <span class="muted">Persisted in SQLite evaluation store</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Run Name</th>
+                <th>Model</th>
+                <th>Prompt</th>
+                <th>Composite</th>
+                <th>Exec Acc</th>
+                <th>Exact Match</th>
+                <th>Intent</th>
+                <th>Failure Rate</th>
+                <th>Avg Latency</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="runsHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: QUESTIONS & INSPECTOR -->
+    <section id="tab-questions" class="tab-panel">
+      <div class="card filter-bar">
+        <label>Difficulty:
+          <select id="filterDifficulty">
+            <option value="all">All</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+        <label>Category:
+          <select id="filterCategory">
+            <option value="all">All Categories</option>
+            <option value="aggregation">Aggregation</option>
+            <option value="joins">Joins</option>
+            <option value="date_filters">Date Filters</option>
+            <option value="subqueries">Subqueries</option>
+            <option value="ranking">Ranking</option>
+            <option value="null_handling">NULL Handling</option>
+            <option value="multi_table_analytics">Multi-Table Analytics</option>
+          </select>
+        </label>
+        <label>Status:
+          <select id="filterStatus">
+            <option value="all">All</option>
+            <option value="passed">Passed</option>
+            <option value="failed">Failed</option>
+          </select>
+        </label>
+        <input type="text" id="filterSearch" placeholder="Search question or ID..." />
+        <span id="filteredCount" class="muted"></span>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Question</th>
+                <th>Difficulty</th>
+                <th>Category</th>
+                <th>Exec</th>
+                <th>Exact</th>
+                <th>Intent</th>
+                <th>Result</th>
+                <th>Struct</th>
+                <th>Composite</th>
+                <th>Failure Category</th>
+              </tr>
+            </thead>
+            <tbody id="questionsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="caseInspector" class="card hidden">
+        <div class="card-header">
+          <div>
+            <h2 id="inspectorTitle">Case Inspector</h2>
+            <p id="inspectorSubtitle" class="muted"></p>
+          </div>
+          <span id="inspectorBadge" class="badge"></span>
+        </div>
+
+        <div class="inspector-meta" id="inspectorMeta"></div>
+
+        <div class="two-col">
+          <div class="subcard">
+            <h3>Generated SQL</h3>
+            <pre id="inspectorGenSql" class="code-box"></pre>
+          </div>
+          <div class="subcard">
+            <h3>Reference SQL</h3>
+            <pre id="inspectorRefSql" class="code-box"></pre>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="subcard">
+            <h3>Generated Results <span id="genResCount" class="muted"></span></h3>
+            <div id="inspectorGenResult" class="table-wrap mini-table"></div>
+          </div>
+          <div class="subcard">
+            <h3>Expected Results <span id="refResCount" class="muted"></span></h3>
+            <div id="inspectorRefResult" class="table-wrap mini-table"></div>
+          </div>
+        </div>
+
+        <div id="resultDiffNotes" class="subcard"></div>
+
+        <div class="two-col">
+          <div class="subcard">
+            <h3>Intent Alignment (10 Independent Dimensions)</h3>
+            <div id="intentDimBars" class="bars-list"></div>
+            <div id="intentChecklist" style="margin-top: 12px;"></div>
+          </div>
+          <div class="subcard">
+            <h3>Case Retrieval Ranking Comparison</h3>
+            <div id="caseRetrievalTable" class="table-wrap"></div>
+            <h3 style="margin-top: 16px;">Failure Categorization &amp; Evidence</h3>
+            <div id="caseFailurePanel"></div>
+            <h3 style="margin-top: 16px;">Gemini LLM-as-a-Judge</h3>
+            <div id="caseJudgePanel"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: RETRIEVAL & FAILURES -->
+    <section id="tab-retrieval" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Retrieval Strategy Comparison (BM25 vs Vector vs RRF vs Reranked)</h2>
+          <span class="muted">Evaluated against ground-truth tables, columns &amp; FK join paths</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Strategy</th>
+                <th>Table Recall@K</th>
+                <th>Table Precision@K</th>
+                <th>Column Recall@K</th>
+                <th>Column Precision@K</th>
+                <th>MRR</th>
+                <th>NDCG@K</th>
+                <th>Join-Path Accuracy</th>
+              </tr>
+            </thead>
+            <tbody id="retrievalComparisonBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Failure Categorization Distribution (14 Categories)</h2>
+          <span class="muted">Most frequent failure root causes across evaluated queries</span>
+        </div>
+        <div id="failureDistribution" class="bars-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BEFORE / AFTER -->
+    <section id="tab-compare" class="tab-panel">
+      <div class="card filter-bar">
+        <label>Before Run:
+          <select id="compareBeforeSelect"></select>
+        </label>
+        <label>After Run:
+          <select id="compareAfterSelect"></select>
+        </label>
+        <button id="runCompareBtn" class="btn btn-primary">Compare Runs</button>
+      </div>
+      <div id="compareOutput"></div>
+    </section>
+
+    <!-- TAB 5: LIVE NL2SQL EXECUTOR -->
+    <section id="tab-live" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Execute &amp; Auto-Evaluate NL2SQL Query</h2>
+          <span class="muted">Automatically evaluates &amp; persists when a golden reference exists</span>
+        </div>
+        <div class="form-grid">
+          <label>Quick-Pick Golden Question (optional):
+            <select id="liveQuestionPick">
+              <option value="">-- Custom Natural Language Question --</option>
+            </select>
+          </label>
+          <label>Generator Model Profile:
+            <select id="liveModelSelect">
+              <option value="nl2sql-improved-v2">nl2sql-improved-v2 (Reranked + FK Graph)</option>
+              <option value="nl2sql-baseline-v1">nl2sql-baseline-v1 (BM25 Baseline)</option>
+              <option value="deepseek-live">deepseek-live (Uses DEEPSEEK_API_KEY in .env)</option>
+              <option value="gemini-live">gemini-live (Uses GEMINI_API_KEY in .env)</option>
+            </select>
+          </label>
+        </div>
+        <label class="stack-label">Natural-Language Question:
+          <input type="text" id="liveQuestionInput" placeholder="e.g., List the top 3 customers by total completed spending." />
+        </label>
+        <label class="stack-label">Optional Custom Generated SQL (leave blank to auto-generate):
+          <textarea id="liveSqlInput" rows="4" placeholder="SELECT ..."></textarea>
+        </label>
+        <div class="actions-row">
+          <button id="executeLiveBtn" class="btn btn-primary">Execute &amp; Evaluate</button>
+        </div>
+        <div id="liveExecOutput" style="margin-top: 16px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Recent Standalone &amp; Integrated Evaluations</h2>
+          <span class="muted">Saved automatically on execution</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Question ID</th>
+                <th>Question</th>
+                <th>Exec Acc</th>
+                <th>Composite</th>
+                <th>Primary Failure</th>
+                <th>Latency</th>
+              </tr>
+            </thead>
+            <tbody id="recentExecsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RUN DATASET MODAL -->
+  <div id="runModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="card-header">
+        <h2>Run Full Golden Dataset Evaluation</h2>
+        <button id="closeRunModalBtn" class="btn btn-ghost">Close</button>
+      </div>
+      <div class="form-stack">
+        <label>Run Name:
+          <input type="text" id="modalRunName" value="Evaluation Run" />
+        </label>
+        <label>Model Profile:
+          <select id="modalModelName">
+            <option value="nl2sql-improved-v2">nl2sql-improved-v2</option>
+            <option value="nl2sql-baseline-v1">nl2sql-baseline-v1</option>
+            <option value="deepseek-live">deepseek-live (uses DEEPSEEK_API_KEY)</option>
+            <option value="gemini-live">gemini-live (uses GEMINI_API_KEY)</option>
+          </select>
+        </label>
+        <label>Prompt Version Tag:
+          <input type="text" id="modalPromptVersion" value="v2.0" />
+        </label>
+        <label>Retrieval Top-K:
+          <input type="number" id="modalRetrievalK" value="5" min="1" max="9" />
+        </label>
+        <label>Float Tolerance:
+          <input type="number" id="modalFloatTol" value="0.0001" step="0.0001" />
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="modalEnableJudge" />
+          Enable LLM-as-a-Judge (Gemini or DeepSeek via .env)
+        </label>
+      </div>
+      <div class="actions-row" style="margin-top: 16px;">
+        <button id="startRunBtn" class="btn btn-primary">Start Evaluation Run</button>
+        <span id="runStatusMsg" class="muted"></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

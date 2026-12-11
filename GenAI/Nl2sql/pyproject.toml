@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nl2sql-eval"
+version = "1.0.0"
+description = "Advanced NL2SQL Evaluation Engine with deterministic correctness, 10-dimension intent alignment, retrieval benchmarking, optional Gemini judge, and diagnostic dashboard."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+nl2sql-eval = "nl2sql_eval.cli:main"

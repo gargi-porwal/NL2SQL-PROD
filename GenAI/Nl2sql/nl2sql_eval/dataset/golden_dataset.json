@@ -1,0 +1,3584 @@
+[
+  {
+    "question_id": "Q001",
+    "natural_language_question": "How many customers are in each customer segment?",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Count total customers grouped by customer segment, sorted from largest segment to smallest.",
+      "grain": "customers.segment",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "customers"
+    ],
+    "required_columns": [
+      "customers.segment",
+      "customers.customer_id"
+    ],
+    "required_joins": [],
+    "expected_metrics": [
+      {
+        "expression": "COUNT(customer_id)",
+        "aggregation": "COUNT",
+        "alias": "customer_count"
+      }
+    ],
+    "expected_filters": [],
+    "expected_group_by": [
+      "customers.segment"
+    ],
+    "expected_order_by": [
+      {
+        "column": "customer_count",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT segment, COUNT(customer_id) AS customer_count FROM customers GROUP BY segment ORDER BY customer_count DESC;",
+    "expected_result": {
+      "columns": [
+        "segment",
+        "customer_count"
+      ],
+      "rows": [
+        [
+          "Enterprise",
+          5
+        ],
+        [
+          "SMB",
+          4
+        ],
+        [
+          "Mid-Market",
+          3
+        ]
+      ],
+      "row_count": 3
+    },
+    "evaluation_category": "aggregation"
+  },
+  {
+    "question_id": "Q002",
+    "natural_language_question": "What is the total revenue and average order amount for completed orders?",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Compute sum and average of order total_amount restricted to completed orders.",
+      "grain": "overall",
+      "order_relevant": false
+    },
+    "required_tables": [
+      "orders"
+    ],
+    "required_columns": [
+      "orders.total_amount",
+      "orders.status"
+    ],
+    "required_joins": [],
+    "expected_metrics": [
+      {
+        "expression": "SUM(total_amount)",
+        "aggregation": "SUM",
+        "alias": "total_revenue"
+      },
+      {
+        "expression": "AVG(total_amount)",
+        "aggregation": "AVG",
+        "alias": "avg_order_amount"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [],
+    "expected_limit": null,
+    "reference_sql": "SELECT SUM(total_amount) AS total_revenue, AVG(total_amount) AS avg_order_amount FROM orders WHERE status = 'completed';",
+    "expected_result": {
+      "columns": [
+        "total_revenue",
+        "avg_order_amount"
+      ],
+      "rows": [
+        [
+          57725.0,
+          4440.384615384615
+        ]
+      ],
+      "row_count": 1
+    },
+    "evaluation_category": "aggregation"
+  },
+  {
+    "question_id": "Q003",
+    "natural_language_question": "Show the total payment amount grouped by payment method for paid payments.",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Sum successful (paid) payments by payment_method ordered descending by amount.",
+      "grain": "payments.payment_method",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "payments"
+    ],
+    "required_columns": [
+      "payments.payment_method",
+      "payments.amount",
+      "payments.payment_status"
+    ],
+    "required_joins": [],
+    "expected_metrics": [
+      {
+        "expression": "SUM(amount)",
+        "aggregation": "SUM",
+        "alias": "total_paid"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "payments.payment_status",
+        "operator": "=",
+        "value": "paid",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "payments.payment_method"
+    ],
+    "expected_order_by": [
+      {
+        "column": "total_paid",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT payment_method, SUM(amount) AS total_paid FROM payments WHERE payment_status = 'paid' GROUP BY payment_method ORDER BY total_paid DESC;",
+    "expected_result": {
+      "columns": [
+        "payment_method",
+        "total_paid"
+      ],
+      "rows": [
+        [
+          "wire_transfer",
+          42800.0
+        ],
+        [
+          "credit_card",
+          7340.0
+        ],
+        [
+          "ach",
+          6050.0
+        ],
+        [
+          "paypal",
+          1535.0
+        ]
+      ],
+      "row_count": 4
+    },
+    "evaluation_category": "aggregation"
+  },
+  {
+    "question_id": "Q004",
+    "natural_language_question": "Which countries have more than 2 completed orders, and how many completed orders does each have?",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Count completed orders by shipping_country with HAVING COUNT > 2.",
+      "grain": "orders.shipping_country",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "orders"
+    ],
+    "required_columns": [
+      "orders.shipping_country",
+      "orders.order_id",
+      "orders.status"
+    ],
+    "required_joins": [],
+    "expected_metrics": [
+      {
+        "expression": "COUNT(order_id)",
+        "aggregation": "COUNT",
+        "alias": "completed_orders"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      },
+      {
+        "column": "COUNT(order_id)",
+        "operator": ">",
+        "value": 2,
+        "kind": "having"
+      }
+    ],
+    "expected_group_by": [
+      "orders.shipping_country"
+    ],
+    "expected_order_by": [
+      {
+        "column": "completed_orders",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT shipping_country, COUNT(order_id) AS completed_orders FROM orders WHERE status = 'completed' GROUP BY shipping_country HAVING COUNT(order_id) > 2 ORDER BY completed_orders DESC;",
+    "expected_result": {
+      "columns": [
+        "shipping_country",
+        "completed_orders"
+      ],
+      "rows": [
+        [
+          "USA",
+          7
+        ]
+      ],
+      "row_count": 1
+    },
+    "evaluation_category": "aggregation"
+  },
+  {
+    "question_id": "Q005",
+    "natural_language_question": "What are the minimum, maximum, and average salaries across active departments?",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Calculate min, max, and average employee salary per department.",
+      "grain": "departments.department_name",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "departments",
+      "employees"
+    ],
+    "required_columns": [
+      "departments.department_name",
+      "employees.salary",
+      "employees.department_id",
+      "departments.department_id"
+    ],
+    "required_joins": [
+      {
+        "left_table": "employees",
+        "right_table": "departments",
+        "on": "employees.department_id = departments.department_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "MIN(employees.salary)",
+        "aggregation": "MIN",
+        "alias": "min_salary"
+      },
+      {
+        "expression": "MAX(employees.salary)",
+        "aggregation": "MAX",
+        "alias": "max_salary"
+      },
+      {
+        "expression": "AVG(employees.salary)",
+        "aggregation": "AVG",
+        "alias": "avg_salary"
+      }
+    ],
+    "expected_filters": [],
+    "expected_group_by": [
+      "departments.department_name"
+    ],
+    "expected_order_by": [
+      {
+        "column": "avg_salary",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT d.department_name, MIN(e.salary) AS min_salary, MAX(e.salary) AS max_salary, AVG(e.salary) AS avg_salary FROM employees e JOIN departments d ON e.department_id = d.department_id GROUP BY d.department_name ORDER BY avg_salary DESC;",
+    "expected_result": {
+      "columns": [
+        "department_name",
+        "min_salary",
+        "max_salary",
+        "avg_salary"
+      ],
+      "rows": [
+        [
+          "Engineering",
+          178000.0,
+          215000.0,
+          196500.0
+        ],
+        [
+          "Sales",
+          118000.0,
+          205000.0,
+          155000.0
+        ],
+        [
+          "Finance",
+          136000.0,
+          136000.0,
+          136000.0
+        ],
+        [
+          "Operations",
+          124000.0,
+          124000.0,
+          124000.0
+        ],
+        [
+          "Customer Support",
+          78000.0,
+          105000.0,
+          89666.66666666667
+        ]
+      ],
+      "row_count": 5
+    },
+    "evaluation_category": "aggregation"
+  },
+  {
+    "question_id": "Q006",
+    "natural_language_question": "Calculate the gross profit margin percentage for each active product across completed order items.",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Join order_items, orders, products; filter completed orders and active products; compute revenue, cost, and margin pct.",
+      "grain": "products.product_name",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "order_items",
+      "orders",
+      "products"
+    ],
+    "required_columns": [
+      "products.product_name",
+      "products.is_active",
+      "products.cost_price",
+      "order_items.quantity",
+      "order_items.unit_price",
+      "orders.status"
+    ],
+    "required_joins": [
+      {
+        "left_table": "order_items",
+        "right_table": "orders",
+        "on": "order_items.order_id = orders.order_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "order_items",
+        "right_table": "products",
+        "on": "order_items.product_id = products.product_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "SUM(order_items.quantity * order_items.unit_price)",
+        "aggregation": "SUM",
+        "alias": "gross_revenue"
+      },
+      {
+        "expression": "ROUND(100.0 * SUM((order_items.unit_price - products.cost_price) * order_items.quantity) / SUM(order_items.unit_price * order_items.quantity), 2)",
+        "aggregation": "SUM",
+        "alias": "gross_margin_pct"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      },
+      {
+        "column": "products.is_active",
+        "operator": "=",
+        "value": 1,
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "products.product_name"
+    ],
+    "expected_order_by": [
+      {
+        "column": "gross_margin_pct",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT p.product_name, SUM(oi.quantity * oi.unit_price) AS gross_revenue, ROUND(100.0 * SUM((oi.unit_price - p.cost_price) * oi.quantity) / SUM(oi.unit_price * oi.quantity), 2) AS gross_margin_pct FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id WHERE o.status = 'completed' AND p.is_active = 1 GROUP BY p.product_name ORDER BY gross_margin_pct DESC;",
+    "expected_result": {
+      "columns": [
+        "product_name",
+        "gross_revenue",
+        "gross_margin_pct"
+      ],
+      "rows": [
+        [
+          "StreamLake Enterprise",
+          22500.0,
+          76.0
+        ],
+        [
+          "QueryGuard Shield",
+          5100.0,
+          75.29
+        ],
+        [
+          "DataPulse Pro",
+          4800.0,
+          73.33
+        ],
+        [
+          "ZeroTrust Gateway",
+          6000.0,
+          68.0
+        ],
+        [
+          "MechKey Pro",
+          580.0,
+          64.14
+        ],
+        [
+          "ErgoDock USB-C",
+          1980.0,
+          58.33
+        ],
+        [
+          "ComputeNode X1",
+          17000.0,
+          38.24
+        ]
+      ],
+      "row_count": 7
+    },
+    "evaluation_category": "aggregation"
+  },
+  {
+    "question_id": "Q007",
+    "natural_language_question": "List all active products along with their category name ordered by unit price descending.",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Join products and categories for active products sorted by unit_price desc.",
+      "grain": "products.product_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "products",
+      "categories"
+    ],
+    "required_columns": [
+      "products.product_name",
+      "categories.category_name",
+      "products.unit_price",
+      "products.is_active"
+    ],
+    "required_joins": [
+      {
+        "left_table": "products",
+        "right_table": "categories",
+        "on": "products.category_id = categories.category_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [],
+    "expected_filters": [
+      {
+        "column": "products.is_active",
+        "operator": "=",
+        "value": 1,
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "products.unit_price",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT p.product_name, c.category_name, p.unit_price FROM products p JOIN categories c ON p.category_id = c.category_id WHERE p.is_active = 1 ORDER BY p.unit_price DESC;",
+    "expected_result": {
+      "columns": [
+        "product_name",
+        "category_name",
+        "unit_price"
+      ],
+      "rows": [
+        [
+          "ComputeNode X1",
+          "Hardware",
+          3400.0
+        ],
+        [
+          "StreamLake Enterprise",
+          "Cloud Analytics",
+          2500.0
+        ],
+        [
+          "ZeroTrust Gateway",
+          "Security Suites",
+          1500.0
+        ],
+        [
+          "DataPulse Pro",
+          "Cloud Analytics",
+          1200.0
+        ],
+        [
+          "QueryGuard Shield",
+          "Security Suites",
+          850.0
+        ],
+        [
+          "ErgoDock USB-C",
+          "Accessories",
+          180.0
+        ],
+        [
+          "MechKey Pro",
+          "Accessories",
+          145.0
+        ]
+      ],
+      "row_count": 7
+    },
+    "evaluation_category": "joins"
+  },
+  {
+    "question_id": "Q008",
+    "natural_language_question": "Show each employee's full name, role, and department name for employees in the Sales department.",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Join employees and departments filtering to Sales department.",
+      "grain": "employees.employee_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "employees",
+      "departments"
+    ],
+    "required_columns": [
+      "employees.full_name",
+      "employees.role",
+      "departments.department_name",
+      "employees.department_id"
+    ],
+    "required_joins": [
+      {
+        "left_table": "employees",
+        "right_table": "departments",
+        "on": "employees.department_id = departments.department_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [],
+    "expected_filters": [
+      {
+        "column": "departments.department_name",
+        "operator": "=",
+        "value": "Sales",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "employees.full_name",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT e.full_name, e.role, d.department_name FROM employees e JOIN departments d ON e.department_id = d.department_id WHERE d.department_name = 'Sales' ORDER BY e.full_name ASC;",
+    "expected_result": {
+      "columns": [
+        "full_name",
+        "role",
+        "department_name"
+      ],
+      "rows": [
+        [
+          "Bob Vance",
+          "VP Sales",
+          "Sales"
+        ],
+        [
+          "David Kim",
+          "Enterprise Account Executive",
+          "Sales"
+        ],
+        [
+          "Elena Rostova",
+          "Mid-Market AE",
+          "Sales"
+        ]
+      ],
+      "row_count": 3
+    },
+    "evaluation_category": "joins"
+  },
+  {
+    "question_id": "Q009",
+    "natural_language_question": "What is the total completed order revenue managed by each account manager?",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Join orders -> customers -> employees (account_manager_id) to sum completed order revenue per account manager.",
+      "grain": "employees.full_name",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "orders",
+      "customers",
+      "employees"
+    ],
+    "required_columns": [
+      "employees.full_name",
+      "orders.total_amount",
+      "orders.status",
+      "customers.account_manager_id"
+    ],
+    "required_joins": [
+      {
+        "left_table": "orders",
+        "right_table": "customers",
+        "on": "orders.customer_id = customers.customer_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "customers",
+        "right_table": "employees",
+        "on": "customers.account_manager_id = employees.employee_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "SUM(orders.total_amount)",
+        "aggregation": "SUM",
+        "alias": "managed_revenue"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "employees.full_name"
+    ],
+    "expected_order_by": [
+      {
+        "column": "managed_revenue",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT e.full_name AS account_manager, SUM(o.total_amount) AS managed_revenue FROM orders o JOIN customers c ON o.customer_id = c.customer_id JOIN employees e ON c.account_manager_id = e.employee_id WHERE o.status = 'completed' GROUP BY e.full_name ORDER BY managed_revenue DESC;",
+    "expected_result": {
+      "columns": [
+        "account_manager",
+        "managed_revenue"
+      ],
+      "rows": [
+        [
+          "David Kim",
+          50200.0
+        ],
+        [
+          "Elena Rostova",
+          4935.0
+        ]
+      ],
+      "row_count": 2
+    },
+    "evaluation_category": "joins"
+  },
+  {
+    "question_id": "Q010",
+    "natural_language_question": "List all customers and their total number of completed orders, including customers with zero completed orders.",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "LEFT JOIN customers with completed orders so zero-order customers appear with 0.",
+      "grain": "customers.customer_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "customers",
+      "orders"
+    ],
+    "required_columns": [
+      "customers.customer_id",
+      "customers.customer_name",
+      "orders.order_id",
+      "orders.status"
+    ],
+    "required_joins": [
+      {
+        "left_table": "customers",
+        "right_table": "orders",
+        "on": "customers.customer_id = orders.customer_id",
+        "join_type": "LEFT"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "COUNT(orders.order_id)",
+        "aggregation": "COUNT",
+        "alias": "completed_order_count"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "customers.customer_id",
+      "customers.customer_name"
+    ],
+    "expected_order_by": [
+      {
+        "column": "completed_order_count",
+        "direction": "DESC"
+      },
+      {
+        "column": "customers.customer_name",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT c.customer_name, COUNT(o.order_id) AS completed_order_count FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id AND o.status = 'completed' GROUP BY c.customer_id, c.customer_name ORDER BY completed_order_count DESC, c.customer_name ASC;",
+    "expected_result": {
+      "columns": [
+        "customer_name",
+        "completed_order_count"
+      ],
+      "rows": [
+        [
+          "Acme Corp",
+          3
+        ],
+        [
+          "Globex Ltd",
+          2
+        ],
+        [
+          "Initech Systems",
+          2
+        ],
+        [
+          "Hooli India",
+          1
+        ],
+        [
+          "Massive Dynamic",
+          1
+        ],
+        [
+          "Pied Piper",
+          1
+        ],
+        [
+          "Soylent Foods",
+          1
+        ],
+        [
+          "Stark Labs",
+          1
+        ],
+        [
+          "Umbrella GmbH",
+          1
+        ],
+        [
+          "Northwind Traders",
+          0
+        ],
+        [
+          "Vandelay Imports",
+          0
+        ],
+        [
+          "Wayne Retail",
+          0
+        ]
+      ],
+      "row_count": 12
+    },
+    "evaluation_category": "joins"
+  },
+  {
+    "question_id": "Q011",
+    "natural_language_question": "Show each employee alongside their manager's name, including executives who have no manager.",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Self LEFT JOIN on employees to display employee and manager names.",
+      "grain": "employees.employee_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "employees"
+    ],
+    "required_columns": [
+      "employees.full_name",
+      "employees.role",
+      "employees.manager_id",
+      "employees.employee_id"
+    ],
+    "required_joins": [
+      {
+        "left_table": "employees",
+        "right_table": "employees",
+        "on": "employees.manager_id = employees.employee_id",
+        "join_type": "LEFT"
+      }
+    ],
+    "expected_metrics": [],
+    "expected_filters": [],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "employees.employee_id",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT e.full_name AS employee_name, e.role, m.full_name AS manager_name FROM employees e LEFT JOIN employees m ON e.manager_id = m.employee_id ORDER BY e.employee_id ASC;",
+    "expected_result": {
+      "columns": [
+        "employee_name",
+        "role",
+        "manager_name"
+      ],
+      "rows": [
+        [
+          "Alice Mercer",
+          "VP Engineering",
+          null
+        ],
+        [
+          "Bob Vance",
+          "VP Sales",
+          null
+        ],
+        [
+          "Clara Diaz",
+          "Senior Staff Engineer",
+          "Alice Mercer"
+        ],
+        [
+          "David Kim",
+          "Enterprise Account Executive",
+          "Bob Vance"
+        ],
+        [
+          "Elena Rostova",
+          "Mid-Market AE",
+          "Bob Vance"
+        ],
+        [
+          "Frank Castle",
+          "Support Lead",
+          null
+        ],
+        [
+          "Grace Hopper",
+          "Support Specialist",
+          "Frank Castle"
+        ],
+        [
+          "Henry Wu",
+          "Financial Controller",
+          null
+        ],
+        [
+          "Iris Patel",
+          "Operations Manager",
+          null
+        ],
+        [
+          "Jack Ryan",
+          "Technical Support Engineer",
+          "Frank Castle"
+        ]
+      ],
+      "row_count": 10
+    },
+    "evaluation_category": "joins"
+  },
+  {
+    "question_id": "Q012",
+    "natural_language_question": "Find total units sold and revenue per parent category name across completed orders.",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Roll up child categories into parent categories via COALESCE(parent, self) across completed order items.",
+      "grain": "parent_category",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "order_items",
+      "orders",
+      "products",
+      "categories"
+    ],
+    "required_columns": [
+      "categories.category_name",
+      "categories.parent_category_id",
+      "order_items.quantity",
+      "order_items.unit_price",
+      "orders.status"
+    ],
+    "required_joins": [
+      {
+        "left_table": "order_items",
+        "right_table": "orders",
+        "on": "order_items.order_id = orders.order_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "order_items",
+        "right_table": "products",
+        "on": "order_items.product_id = products.product_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "products",
+        "right_table": "categories",
+        "on": "products.category_id = categories.category_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "categories",
+        "right_table": "categories",
+        "on": "categories.parent_category_id = categories.category_id",
+        "join_type": "LEFT"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "SUM(order_items.quantity)",
+        "aggregation": "SUM",
+        "alias": "units_sold"
+      },
+      {
+        "expression": "SUM(order_items.quantity * order_items.unit_price)",
+        "aggregation": "SUM",
+        "alias": "gross_revenue"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "parent_category"
+    ],
+    "expected_order_by": [
+      {
+        "column": "gross_revenue",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT COALESCE(pc.category_name, c.category_name) AS parent_category, SUM(oi.quantity) AS units_sold, SUM(oi.quantity * oi.unit_price) AS gross_revenue FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id JOIN categories c ON p.category_id = c.category_id LEFT JOIN categories pc ON c.parent_category_id = pc.category_id WHERE o.status = 'completed' GROUP BY COALESCE(pc.category_name, c.category_name) ORDER BY gross_revenue DESC;",
+    "expected_result": {
+      "columns": [
+        "parent_category",
+        "units_sold",
+        "gross_revenue"
+      ],
+      "rows": [
+        [
+          "Software",
+          23,
+          38400.0
+        ],
+        [
+          "Hardware",
+          20,
+          19560.0
+        ]
+      ],
+      "row_count": 2
+    },
+    "evaluation_category": "joins"
+  },
+  {
+    "question_id": "Q013",
+    "natural_language_question": "List all orders placed in 2026 ordered by order date.",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Retrieve 2026 orders sorted chronologically.",
+      "grain": "orders.order_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "orders"
+    ],
+    "required_columns": [
+      "orders.order_id",
+      "orders.order_date",
+      "orders.status",
+      "orders.total_amount"
+    ],
+    "required_joins": [],
+    "expected_metrics": [],
+    "expected_filters": [
+      {
+        "column": "orders.order_date",
+        "operator": "BETWEEN",
+        "value": [
+          "2026-01-01",
+          "2026-12-31"
+        ],
+        "kind": "date_range"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "orders.order_date",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT order_id, order_date, status, total_amount FROM orders WHERE order_date >= '2026-01-01' AND order_date <= '2026-12-31' ORDER BY order_date ASC;",
+    "expected_result": {
+      "columns": [
+        "order_id",
+        "order_date",
+        "status",
+        "total_amount"
+      ],
+      "rows": [
+        [
+          111,
+          "2026-01-14",
+          "completed",
+          4900.0
+        ],
+        [
+          112,
+          "2026-02-08",
+          "completed",
+          6800.0
+        ],
+        [
+          113,
+          "2026-03-21",
+          "pending",
+          2500.0
+        ],
+        [
+          114,
+          "2026-04-11",
+          "completed",
+          1560.0
+        ],
+        [
+          115,
+          "2026-05-19",
+          "completed",
+          9400.0
+        ],
+        [
+          116,
+          "2026-06-27",
+          "completed",
+          2380.0
+        ]
+      ],
+      "row_count": 6
+    },
+    "evaluation_category": "date_filters"
+  },
+  {
+    "question_id": "Q014",
+    "natural_language_question": "How many customers signed up in 2025?",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Count customers with signup_date in calendar year 2025.",
+      "grain": "overall",
+      "order_relevant": false
+    },
+    "required_tables": [
+      "customers"
+    ],
+    "required_columns": [
+      "customers.customer_id",
+      "customers.signup_date"
+    ],
+    "required_joins": [],
+    "expected_metrics": [
+      {
+        "expression": "COUNT(customer_id)",
+        "aggregation": "COUNT",
+        "alias": "signups_2025"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "customers.signup_date",
+        "operator": "BETWEEN",
+        "value": [
+          "2025-01-01",
+          "2025-12-31"
+        ],
+        "kind": "date_range"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [],
+    "expected_limit": null,
+    "reference_sql": "SELECT COUNT(customer_id) AS signups_2025 FROM customers WHERE signup_date >= '2025-01-01' AND signup_date <= '2025-12-31';",
+    "expected_result": {
+      "columns": [
+        "signups_2025"
+      ],
+      "rows": [
+        [
+          4
+        ]
+      ],
+      "row_count": 1
+    },
+    "evaluation_category": "date_filters"
+  },
+  {
+    "question_id": "Q015",
+    "natural_language_question": "Show monthly completed order revenue for the first half of 2026.",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Aggregate completed order total_amount by YYYY-MM from 2026-01-01 through 2026-06-30.",
+      "grain": "month",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "orders"
+    ],
+    "required_columns": [
+      "orders.order_date",
+      "orders.total_amount",
+      "orders.status"
+    ],
+    "required_joins": [],
+    "expected_metrics": [
+      {
+        "expression": "SUM(total_amount)",
+        "aggregation": "SUM",
+        "alias": "monthly_revenue"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      },
+      {
+        "column": "orders.order_date",
+        "operator": "BETWEEN",
+        "value": [
+          "2026-01-01",
+          "2026-06-30"
+        ],
+        "kind": "date_range"
+      }
+    ],
+    "expected_group_by": [
+      "order_month"
+    ],
+    "expected_order_by": [
+      {
+        "column": "order_month",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT strftime('%Y-%m', order_date) AS order_month, SUM(total_amount) AS monthly_revenue FROM orders WHERE status = 'completed' AND order_date >= '2026-01-01' AND order_date <= '2026-06-30' GROUP BY order_month ORDER BY order_month ASC;",
+    "expected_result": {
+      "columns": [
+        "order_month",
+        "monthly_revenue"
+      ],
+      "rows": [
+        [
+          "2026-01",
+          4900.0
+        ],
+        [
+          "2026-02",
+          6800.0
+        ],
+        [
+          "2026-04",
+          1560.0
+        ],
+        [
+          "2026-05",
+          9400.0
+        ],
+        [
+          "2026-06",
+          2380.0
+        ]
+      ],
+      "row_count": 5
+    },
+    "evaluation_category": "date_filters"
+  },
+  {
+    "question_id": "Q016",
+    "natural_language_question": "What was the total paid payment amount in Q4 2025 by payment method?",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Sum paid payments between 2025-10-01 and 2025-12-31 grouped by payment_method.",
+      "grain": "payments.payment_method",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "payments"
+    ],
+    "required_columns": [
+      "payments.payment_method",
+      "payments.amount",
+      "payments.payment_date",
+      "payments.payment_status"
+    ],
+    "required_joins": [],
+    "expected_metrics": [
+      {
+        "expression": "SUM(amount)",
+        "aggregation": "SUM",
+        "alias": "q4_paid_amount"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "payments.payment_status",
+        "operator": "=",
+        "value": "paid",
+        "kind": "value"
+      },
+      {
+        "column": "payments.payment_date",
+        "operator": "BETWEEN",
+        "value": [
+          "2025-10-01",
+          "2025-12-31"
+        ],
+        "kind": "date_range"
+      }
+    ],
+    "expected_group_by": [
+      "payments.payment_method"
+    ],
+    "expected_order_by": [
+      {
+        "column": "q4_paid_amount",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT payment_method, SUM(amount) AS q4_paid_amount FROM payments WHERE payment_status = 'paid' AND payment_date >= '2025-10-01' AND payment_date <= '2025-12-31' GROUP BY payment_method ORDER BY q4_paid_amount DESC;",
+    "expected_result": {
+      "columns": [
+        "payment_method",
+        "q4_paid_amount"
+      ],
+      "rows": [
+        [
+          "ach",
+          4000.0
+        ],
+        [
+          "paypal",
+          1030.0
+        ]
+      ],
+      "row_count": 2
+    },
+    "evaluation_category": "date_filters"
+  },
+  {
+    "question_id": "Q017",
+    "natural_language_question": "Compare 2025 vs 2026 completed revenue by customer segment.",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Pivot 2025 and 2026 completed order revenue per customer segment.",
+      "grain": "customers.segment",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "customers",
+      "orders"
+    ],
+    "required_columns": [
+      "customers.segment",
+      "orders.order_date",
+      "orders.total_amount",
+      "orders.status"
+    ],
+    "required_joins": [
+      {
+        "left_table": "orders",
+        "right_table": "customers",
+        "on": "orders.customer_id = customers.customer_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "SUM(CASE WHEN strftime('%Y', orders.order_date) = '2025' THEN orders.total_amount ELSE 0 END)",
+        "aggregation": "SUM",
+        "alias": "revenue_2025"
+      },
+      {
+        "expression": "SUM(CASE WHEN strftime('%Y', orders.order_date) = '2026' THEN orders.total_amount ELSE 0 END)",
+        "aggregation": "SUM",
+        "alias": "revenue_2026"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      },
+      {
+        "column": "orders.order_date",
+        "operator": "BETWEEN",
+        "value": [
+          "2025-01-01",
+          "2026-12-31"
+        ],
+        "kind": "date_range"
+      }
+    ],
+    "expected_group_by": [
+      "customers.segment"
+    ],
+    "expected_order_by": [
+      {
+        "column": "customers.segment",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT c.segment, SUM(CASE WHEN strftime('%Y', o.order_date) = '2025' THEN o.total_amount ELSE 0 END) AS revenue_2025, SUM(CASE WHEN strftime('%Y', o.order_date) = '2026' THEN o.total_amount ELSE 0 END) AS revenue_2026 FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.status = 'completed' AND o.order_date >= '2025-01-01' AND o.order_date <= '2026-12-31' GROUP BY c.segment ORDER BY c.segment ASC;",
+    "expected_result": {
+      "columns": [
+        "segment",
+        "revenue_2025",
+        "revenue_2026"
+      ],
+      "rows": [
+        [
+          "Enterprise",
+          29100.0,
+          21100.0
+        ],
+        [
+          "Mid-Market",
+          2050.0,
+          2380.0
+        ],
+        [
+          "SMB",
+          1535.0,
+          1560.0
+        ]
+      ],
+      "row_count": 3
+    },
+    "evaluation_category": "date_filters"
+  },
+  {
+    "question_id": "Q018",
+    "natural_language_question": "What is the average resolution time in hours for resolved support tickets created in 2025 versus 2026?",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Compute average resolution duration in hours using julianday difference grouped by creation year for resolved tickets.",
+      "grain": "ticket_year",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "support_tickets"
+    ],
+    "required_columns": [
+      "support_tickets.created_at",
+      "support_tickets.resolved_at",
+      "support_tickets.status"
+    ],
+    "required_joins": [],
+    "expected_metrics": [
+      {
+        "expression": "ROUND(AVG((julianday(resolved_at) - julianday(created_at)) * 24.0), 2)",
+        "aggregation": "AVG",
+        "alias": "avg_resolution_hours"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "support_tickets.resolved_at",
+        "operator": "IS NOT NULL",
+        "value": null,
+        "kind": "value"
+      },
+      {
+        "column": "support_tickets.created_at",
+        "operator": "BETWEEN",
+        "value": [
+          "2025-01-01",
+          "2026-12-31"
+        ],
+        "kind": "date_range"
+      }
+    ],
+    "expected_group_by": [
+      "ticket_year"
+    ],
+    "expected_order_by": [
+      {
+        "column": "ticket_year",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT strftime('%Y', created_at) AS ticket_year, ROUND(AVG((julianday(resolved_at) - julianday(created_at)) * 24.0), 2) AS avg_resolution_hours FROM support_tickets WHERE resolved_at IS NOT NULL AND created_at >= '2025-01-01' AND created_at <= '2026-12-31' GROUP BY ticket_year ORDER BY ticket_year ASC;",
+    "expected_result": {
+      "columns": [
+        "ticket_year",
+        "avg_resolution_hours"
+      ],
+      "rows": [
+        [
+          "2025",
+          20.5
+        ],
+        [
+          "2026",
+          15.0
+        ]
+      ],
+      "row_count": 2
+    },
+    "evaluation_category": "date_filters"
+  },
+  {
+    "question_id": "Q019",
+    "natural_language_question": "Find all completed orders whose total amount is above the average completed order amount.",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Filter completed orders exceeding scalar subquery average of completed order total_amount.",
+      "grain": "orders.order_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "orders"
+    ],
+    "required_columns": [
+      "orders.order_id",
+      "orders.customer_id",
+      "orders.total_amount",
+      "orders.status"
+    ],
+    "required_joins": [],
+    "expected_metrics": [],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      },
+      {
+        "column": "orders.total_amount",
+        "operator": ">",
+        "value": "AVG(orders.total_amount)",
+        "kind": "subquery"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "orders.total_amount",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT order_id, customer_id, total_amount FROM orders WHERE status = 'completed' AND total_amount > (SELECT AVG(total_amount) FROM orders WHERE status = 'completed') ORDER BY total_amount DESC;",
+    "expected_result": {
+      "columns": [
+        "order_id",
+        "customer_id",
+        "total_amount"
+      ],
+      "rows": [
+        [
+          115,
+          10,
+          9400.0
+        ],
+        [
+          107,
+          6,
+          8300.0
+        ],
+        [
+          105,
+          1,
+          7500.0
+        ],
+        [
+          112,
+          4,
+          6800.0
+        ],
+        [
+          101,
+          1,
+          5900.0
+        ],
+        [
+          111,
+          1,
+          4900.0
+        ]
+      ],
+      "row_count": 6
+    },
+    "evaluation_category": "subqueries"
+  },
+  {
+    "question_id": "Q020",
+    "natural_language_question": "Which customers have never placed any order?",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Identify customers with no matching row in orders via NOT EXISTS or NOT IN.",
+      "grain": "customers.customer_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "customers",
+      "orders"
+    ],
+    "required_columns": [
+      "customers.customer_id",
+      "customers.customer_name",
+      "customers.country",
+      "orders.customer_id"
+    ],
+    "required_joins": [],
+    "expected_metrics": [],
+    "expected_filters": [
+      {
+        "column": "orders.customer_id",
+        "operator": "NOT EXISTS",
+        "value": null,
+        "kind": "subquery"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "customers.customer_name",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT c.customer_id, c.customer_name, c.country FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id) ORDER BY c.customer_name ASC;",
+    "expected_result": {
+      "columns": [
+        "customer_id",
+        "customer_name",
+        "country"
+      ],
+      "rows": [
+        [
+          11,
+          "Northwind Traders",
+          "Canada"
+        ],
+        [
+          12,
+          "Vandelay Imports",
+          "USA"
+        ]
+      ],
+      "row_count": 2
+    },
+    "evaluation_category": "subqueries"
+  },
+  {
+    "question_id": "Q021",
+    "natural_language_question": "List employees who earn more than the average salary of their own department.",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Correlated subquery comparing employee salary against their department average salary.",
+      "grain": "employees.employee_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "employees",
+      "departments"
+    ],
+    "required_columns": [
+      "employees.full_name",
+      "employees.salary",
+      "employees.department_id",
+      "departments.department_name"
+    ],
+    "required_joins": [
+      {
+        "left_table": "employees",
+        "right_table": "departments",
+        "on": "employees.department_id = departments.department_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [],
+    "expected_filters": [
+      {
+        "column": "employees.salary",
+        "operator": ">",
+        "value": "AVG(department salary)",
+        "kind": "subquery"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "employees.salary",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT e.full_name, d.department_name, e.salary FROM employees e JOIN departments d ON e.department_id = d.department_id WHERE e.salary > (SELECT AVG(e2.salary) FROM employees e2 WHERE e2.department_id = e.department_id) ORDER BY e.salary DESC;",
+    "expected_result": {
+      "columns": [
+        "full_name",
+        "department_name",
+        "salary"
+      ],
+      "rows": [
+        [
+          "Alice Mercer",
+          "Engineering",
+          215000.0
+        ],
+        [
+          "Bob Vance",
+          "Sales",
+          205000.0
+        ],
+        [
+          "Frank Castle",
+          "Customer Support",
+          105000.0
+        ]
+      ],
+      "row_count": 3
+    },
+    "evaluation_category": "subqueries"
+  },
+  {
+    "question_id": "Q022",
+    "natural_language_question": "Find products that have never been ordered in any completed order.",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Select products not appearing in order_items joined to completed orders.",
+      "grain": "products.product_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "products",
+      "order_items",
+      "orders"
+    ],
+    "required_columns": [
+      "products.product_id",
+      "products.product_name",
+      "order_items.product_id",
+      "orders.status"
+    ],
+    "required_joins": [
+      {
+        "left_table": "order_items",
+        "right_table": "orders",
+        "on": "order_items.order_id = orders.order_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [],
+    "expected_filters": [
+      {
+        "column": "products.product_id",
+        "operator": "NOT IN",
+        "value": "completed order products",
+        "kind": "subquery"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "products.product_id",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT p.product_id, p.product_name FROM products p WHERE p.product_id NOT IN (SELECT oi.product_id FROM order_items oi JOIN orders o ON oi.order_id = o.order_id WHERE o.status = 'completed') ORDER BY p.product_id ASC;",
+    "expected_result": {
+      "columns": [
+        "product_id",
+        "product_name"
+      ],
+      "rows": [
+        [
+          7,
+          "Legacy Monitor 24"
+        ]
+      ],
+      "row_count": 1
+    },
+    "evaluation_category": "subqueries"
+  },
+  {
+    "question_id": "Q023",
+    "natural_language_question": "Find customers whose total completed spend exceeds the average customer completed spend.",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Use CTE/subquery of per-customer completed spend and filter customers above the average customer total spend.",
+      "grain": "customers.customer_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "customers",
+      "orders"
+    ],
+    "required_columns": [
+      "customers.customer_id",
+      "customers.customer_name",
+      "orders.total_amount",
+      "orders.status"
+    ],
+    "required_joins": [
+      {
+        "left_table": "customers",
+        "right_table": "orders",
+        "on": "customers.customer_id = orders.customer_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "SUM(orders.total_amount)",
+        "aggregation": "SUM",
+        "alias": "customer_spend"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      },
+      {
+        "column": "customer_spend",
+        "operator": ">",
+        "value": "AVG(customer_spend)",
+        "kind": "subquery"
+      }
+    ],
+    "expected_group_by": [
+      "customers.customer_id",
+      "customers.customer_name"
+    ],
+    "expected_order_by": [
+      {
+        "column": "customer_spend",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "WITH customer_totals AS (SELECT c.customer_id, c.customer_name, SUM(o.total_amount) AS customer_spend FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.status = 'completed' GROUP BY c.customer_id, c.customer_name) SELECT customer_id, customer_name, customer_spend FROM customer_totals WHERE customer_spend > (SELECT AVG(customer_spend) FROM customer_totals) ORDER BY customer_spend DESC;",
+    "expected_result": {
+      "columns": [
+        "customer_id",
+        "customer_name",
+        "customer_spend"
+      ],
+      "rows": [
+        [
+          1,
+          "Acme Corp",
+          18300.0
+        ],
+        [
+          10,
+          "Massive Dynamic",
+          9400.0
+        ],
+        [
+          6,
+          "Stark Labs",
+          8300.0
+        ],
+        [
+          2,
+          "Globex Ltd",
+          7400.0
+        ],
+        [
+          4,
+          "Umbrella GmbH",
+          6800.0
+        ]
+      ],
+      "row_count": 5
+    },
+    "evaluation_category": "subqueries"
+  },
+  {
+    "question_id": "Q024",
+    "natural_language_question": "Which customers have both at least one completed order and at least one open or escalated support ticket?",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Intersect customers having completed orders with customers having open/escalated/in_progress tickets.",
+      "grain": "customers.customer_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "customers",
+      "orders",
+      "support_tickets"
+    ],
+    "required_columns": [
+      "customers.customer_id",
+      "customers.customer_name",
+      "orders.status",
+      "support_tickets.status"
+    ],
+    "required_joins": [],
+    "expected_metrics": [],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "subquery"
+      },
+      {
+        "column": "support_tickets.status",
+        "operator": "IN",
+        "value": [
+          "open",
+          "escalated",
+          "in_progress"
+        ],
+        "kind": "subquery"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "customers.customer_name",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT c.customer_id, c.customer_name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id AND o.status = 'completed') AND EXISTS (SELECT 1 FROM support_tickets st WHERE st.customer_id = c.customer_id AND st.status IN ('open', 'escalated', 'in_progress')) ORDER BY c.customer_name ASC;",
+    "expected_result": {
+      "columns": [
+        "customer_id",
+        "customer_name"
+      ],
+      "rows": [
+        [
+          8,
+          "Hooli India"
+        ],
+        [
+          3,
+          "Initech Systems"
+        ],
+        [
+          5,
+          "Soylent Foods"
+        ]
+      ],
+      "row_count": 3
+    },
+    "evaluation_category": "subqueries"
+  },
+  {
+    "question_id": "Q025",
+    "natural_language_question": "What are the top 5 highest-revenue completed orders?",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Return top 5 completed orders sorted by total_amount descending.",
+      "grain": "orders.order_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "orders"
+    ],
+    "required_columns": [
+      "orders.order_id",
+      "orders.customer_id",
+      "orders.total_amount",
+      "orders.status"
+    ],
+    "required_joins": [],
+    "expected_metrics": [],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "orders.total_amount",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": 5,
+    "reference_sql": "SELECT order_id, customer_id, total_amount FROM orders WHERE status = 'completed' ORDER BY total_amount DESC LIMIT 5;",
+    "expected_result": {
+      "columns": [
+        "order_id",
+        "customer_id",
+        "total_amount"
+      ],
+      "rows": [
+        [
+          115,
+          10,
+          9400.0
+        ],
+        [
+          107,
+          6,
+          8300.0
+        ],
+        [
+          105,
+          1,
+          7500.0
+        ],
+        [
+          112,
+          4,
+          6800.0
+        ],
+        [
+          101,
+          1,
+          5900.0
+        ]
+      ],
+      "row_count": 5
+    },
+    "evaluation_category": "ranking"
+  },
+  {
+    "question_id": "Q026",
+    "natural_language_question": "List the top 3 customers by total completed spending.",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Join customers and completed orders, sum total_amount, return top 3 descending.",
+      "grain": "customers.customer_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "customers",
+      "orders"
+    ],
+    "required_columns": [
+      "customers.customer_name",
+      "orders.total_amount",
+      "orders.status"
+    ],
+    "required_joins": [
+      {
+        "left_table": "customers",
+        "right_table": "orders",
+        "on": "customers.customer_id = orders.customer_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "SUM(orders.total_amount)",
+        "aggregation": "SUM",
+        "alias": "total_spent"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "customers.customer_id",
+      "customers.customer_name"
+    ],
+    "expected_order_by": [
+      {
+        "column": "total_spent",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": 3,
+    "reference_sql": "SELECT c.customer_name, SUM(o.total_amount) AS total_spent FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.status = 'completed' GROUP BY c.customer_id, c.customer_name ORDER BY total_spent DESC LIMIT 3;",
+    "expected_result": {
+      "columns": [
+        "customer_name",
+        "total_spent"
+      ],
+      "rows": [
+        [
+          "Acme Corp",
+          18300.0
+        ],
+        [
+          "Massive Dynamic",
+          9400.0
+        ],
+        [
+          "Stark Labs",
+          8300.0
+        ]
+      ],
+      "row_count": 3
+    },
+    "evaluation_category": "ranking"
+  },
+  {
+    "question_id": "Q027",
+    "natural_language_question": "Which top 3 products generated the highest gross revenue across completed orders?",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Sum quantity * unit_price across completed orders per product and limit to top 3.",
+      "grain": "products.product_name",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "products",
+      "order_items",
+      "orders"
+    ],
+    "required_columns": [
+      "products.product_name",
+      "order_items.quantity",
+      "order_items.unit_price",
+      "orders.status"
+    ],
+    "required_joins": [
+      {
+        "left_table": "order_items",
+        "right_table": "products",
+        "on": "order_items.product_id = products.product_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "order_items",
+        "right_table": "orders",
+        "on": "order_items.order_id = orders.order_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "SUM(order_items.quantity * order_items.unit_price)",
+        "aggregation": "SUM",
+        "alias": "product_revenue"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "products.product_id",
+      "products.product_name"
+    ],
+    "expected_order_by": [
+      {
+        "column": "product_revenue",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": 3,
+    "reference_sql": "SELECT p.product_name, SUM(oi.quantity * oi.unit_price) AS product_revenue FROM order_items oi JOIN products p ON oi.product_id = p.product_id JOIN orders o ON oi.order_id = o.order_id WHERE o.status = 'completed' GROUP BY p.product_id, p.product_name ORDER BY product_revenue DESC LIMIT 3;",
+    "expected_result": {
+      "columns": [
+        "product_name",
+        "product_revenue"
+      ],
+      "rows": [
+        [
+          "StreamLake Enterprise",
+          22500.0
+        ],
+        [
+          "ComputeNode X1",
+          17000.0
+        ],
+        [
+          "ZeroTrust Gateway",
+          6000.0
+        ]
+      ],
+      "row_count": 3
+    },
+    "evaluation_category": "ranking"
+  },
+  {
+    "question_id": "Q028",
+    "natural_language_question": "Rank all employees by salary within each department.",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Apply DENSE_RANK() OVER (PARTITION BY department_id ORDER BY salary DESC) across employees.",
+      "grain": "employees.employee_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "employees",
+      "departments"
+    ],
+    "required_columns": [
+      "employees.full_name",
+      "employees.salary",
+      "departments.department_name"
+    ],
+    "required_joins": [
+      {
+        "left_table": "employees",
+        "right_table": "departments",
+        "on": "employees.department_id = departments.department_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "DENSE_RANK() OVER (PARTITION BY d.department_id ORDER BY e.salary DESC)",
+        "aggregation": "WINDOW",
+        "alias": "dept_salary_rank"
+      }
+    ],
+    "expected_filters": [],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "departments.department_name",
+        "direction": "ASC"
+      },
+      {
+        "column": "dept_salary_rank",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT d.department_name, e.full_name, e.salary, DENSE_RANK() OVER (PARTITION BY d.department_id ORDER BY e.salary DESC) AS dept_salary_rank FROM employees e JOIN departments d ON e.department_id = d.department_id ORDER BY d.department_name ASC, dept_salary_rank ASC;",
+    "expected_result": {
+      "columns": [
+        "department_name",
+        "full_name",
+        "salary",
+        "dept_salary_rank"
+      ],
+      "rows": [
+        [
+          "Customer Support",
+          "Frank Castle",
+          105000.0,
+          1
+        ],
+        [
+          "Customer Support",
+          "Jack Ryan",
+          86000.0,
+          2
+        ],
+        [
+          "Customer Support",
+          "Grace Hopper",
+          78000.0,
+          3
+        ],
+        [
+          "Engineering",
+          "Alice Mercer",
+          215000.0,
+          1
+        ],
+        [
+          "Engineering",
+          "Clara Diaz",
+          178000.0,
+          2
+        ],
+        [
+          "Finance",
+          "Henry Wu",
+          136000.0,
+          1
+        ],
+        [
+          "Operations",
+          "Iris Patel",
+          124000.0,
+          1
+        ],
+        [
+          "Sales",
+          "Bob Vance",
+          205000.0,
+          1
+        ],
+        [
+          "Sales",
+          "David Kim",
+          142000.0,
+          2
+        ],
+        [
+          "Sales",
+          "Elena Rostova",
+          118000.0,
+          3
+        ]
+      ],
+      "row_count": 10
+    },
+    "evaluation_category": "ranking"
+  },
+  {
+    "question_id": "Q029",
+    "natural_language_question": "Find the top spending customer in each country based on completed orders.",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Rank customers per country by completed spend using ROW_NUMBER() and return rank = 1.",
+      "grain": "customers.country",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "customers",
+      "orders"
+    ],
+    "required_columns": [
+      "customers.country",
+      "customers.customer_name",
+      "orders.total_amount",
+      "orders.status"
+    ],
+    "required_joins": [
+      {
+        "left_table": "customers",
+        "right_table": "orders",
+        "on": "customers.customer_id = orders.customer_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "SUM(orders.total_amount)",
+        "aggregation": "SUM",
+        "alias": "total_spent"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "customers.country",
+      "customers.customer_id",
+      "customers.customer_name"
+    ],
+    "expected_order_by": [
+      {
+        "column": "total_spent",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "WITH ranked_customers AS (SELECT c.country, c.customer_name, SUM(o.total_amount) AS total_spent, ROW_NUMBER() OVER (PARTITION BY c.country ORDER BY SUM(o.total_amount) DESC, c.customer_name ASC) AS rn FROM customers c JOIN orders o ON c.customer_id = o.customer_id WHERE o.status = 'completed' GROUP BY c.country, c.customer_id, c.customer_name) SELECT country, customer_name, total_spent FROM ranked_customers WHERE rn = 1 ORDER BY total_spent DESC;",
+    "expected_result": {
+      "columns": [
+        "country",
+        "customer_name",
+        "total_spent"
+      ],
+      "rows": [
+        [
+          "USA",
+          "Acme Corp",
+          18300.0
+        ],
+        [
+          "Germany",
+          "Massive Dynamic",
+          9400.0
+        ],
+        [
+          "UK",
+          "Globex Ltd",
+          7400.0
+        ],
+        [
+          "India",
+          "Hooli India",
+          1030.0
+        ],
+        [
+          "Canada",
+          "Soylent Foods",
+          505.0
+        ]
+      ],
+      "row_count": 5
+    },
+    "evaluation_category": "ranking"
+  },
+  {
+    "question_id": "Q030",
+    "natural_language_question": "Who is the second highest paid employee in the entire company?",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Order employees by salary descending using DENSE_RANK = 2 (or OFFSET 1 LIMIT 1).",
+      "grain": "employees.employee_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "employees"
+    ],
+    "required_columns": [
+      "employees.full_name",
+      "employees.role",
+      "employees.salary"
+    ],
+    "required_joins": [],
+    "expected_metrics": [],
+    "expected_filters": [
+      {
+        "column": "salary_rank",
+        "operator": "=",
+        "value": 2,
+        "kind": "window_filter"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "employees.salary",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": 1,
+    "reference_sql": "WITH ranked_emp AS (SELECT full_name, role, salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk FROM employees) SELECT full_name, role, salary FROM ranked_emp WHERE rnk = 2 LIMIT 1;",
+    "expected_result": {
+      "columns": [
+        "full_name",
+        "role",
+        "salary"
+      ],
+      "rows": [
+        [
+          "Bob Vance",
+          "VP Sales",
+          205000.0
+        ]
+      ],
+      "row_count": 1
+    },
+    "evaluation_category": "ranking"
+  },
+  {
+    "question_id": "Q031",
+    "natural_language_question": "List all support tickets that have not been resolved yet.",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Select support tickets where resolved_at IS NULL.",
+      "grain": "support_tickets.ticket_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "support_tickets"
+    ],
+    "required_columns": [
+      "support_tickets.ticket_id",
+      "support_tickets.priority",
+      "support_tickets.status",
+      "support_tickets.resolved_at"
+    ],
+    "required_joins": [],
+    "expected_metrics": [],
+    "expected_filters": [
+      {
+        "column": "support_tickets.resolved_at",
+        "operator": "IS NULL",
+        "value": null,
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "support_tickets.ticket_id",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT ticket_id, customer_id, priority, status, created_at FROM support_tickets WHERE resolved_at IS NULL ORDER BY ticket_id ASC;",
+    "expected_result": {
+      "columns": [
+        "ticket_id",
+        "customer_id",
+        "priority",
+        "status",
+        "created_at"
+      ],
+      "rows": [
+        [
+          3,
+          3,
+          "critical",
+          "escalated",
+          "2025-04-10 14:00:00"
+        ],
+        [
+          7,
+          8,
+          "medium",
+          "open",
+          "2026-02-18 16:45:00"
+        ],
+        [
+          9,
+          7,
+          "low",
+          "in_progress",
+          "2026-05-10 10:00:00"
+        ],
+        [
+          10,
+          5,
+          "critical",
+          "open",
+          "2026-06-15 17:20:00"
+        ]
+      ],
+      "row_count": 4
+    },
+    "evaluation_category": "null_handling"
+  },
+  {
+    "question_id": "Q032",
+    "natural_language_question": "Show all customers who do not have an assigned account manager.",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Find customers where account_manager_id IS NULL.",
+      "grain": "customers.customer_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "customers"
+    ],
+    "required_columns": [
+      "customers.customer_id",
+      "customers.customer_name",
+      "customers.segment",
+      "customers.account_manager_id"
+    ],
+    "required_joins": [],
+    "expected_metrics": [],
+    "expected_filters": [
+      {
+        "column": "customers.account_manager_id",
+        "operator": "IS NULL",
+        "value": null,
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "customers.customer_id",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT customer_id, customer_name, segment, country FROM customers WHERE account_manager_id IS NULL ORDER BY customer_id ASC;",
+    "expected_result": {
+      "columns": [
+        "customer_id",
+        "customer_name",
+        "segment",
+        "country"
+      ],
+      "rows": [
+        [
+          8,
+          "Hooli India",
+          "SMB",
+          "India"
+        ],
+        [
+          9,
+          "Pied Piper",
+          "SMB",
+          "USA"
+        ],
+        [
+          11,
+          "Northwind Traders",
+          "SMB",
+          "Canada"
+        ]
+      ],
+      "row_count": 3
+    },
+    "evaluation_category": "null_handling"
+  },
+  {
+    "question_id": "Q033",
+    "natural_language_question": "What is the total discount given across completed orders, treating missing discounts as zero?",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Use COALESCE(discount_amount, 0) to sum and average discounts safely over completed orders.",
+      "grain": "overall",
+      "order_relevant": false
+    },
+    "required_tables": [
+      "orders"
+    ],
+    "required_columns": [
+      "orders.discount_amount",
+      "orders.status"
+    ],
+    "required_joins": [],
+    "expected_metrics": [
+      {
+        "expression": "SUM(COALESCE(discount_amount, 0))",
+        "aggregation": "SUM",
+        "alias": "total_discount"
+      },
+      {
+        "expression": "AVG(COALESCE(discount_amount, 0))",
+        "aggregation": "AVG",
+        "alias": "avg_discount"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [],
+    "expected_order_by": [],
+    "expected_limit": null,
+    "reference_sql": "SELECT SUM(COALESCE(discount_amount, 0)) AS total_discount, AVG(COALESCE(discount_amount, 0)) AS avg_discount FROM orders WHERE status = 'completed';",
+    "expected_result": {
+      "columns": [
+        "total_discount",
+        "avg_discount"
+      ],
+      "rows": [
+        [
+          1940.0,
+          149.23076923076923
+        ]
+      ],
+      "row_count": 1
+    },
+    "evaluation_category": "null_handling"
+  },
+  {
+    "question_id": "Q034",
+    "natural_language_question": "List all support tickets with the assigned employee name, showing 'Unassigned' when no employee is assigned.",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "LEFT JOIN support_tickets to employees and use COALESCE(employees.full_name, 'Unassigned').",
+      "grain": "support_tickets.ticket_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "support_tickets",
+      "employees"
+    ],
+    "required_columns": [
+      "support_tickets.ticket_id",
+      "support_tickets.priority",
+      "support_tickets.status",
+      "employees.full_name"
+    ],
+    "required_joins": [
+      {
+        "left_table": "support_tickets",
+        "right_table": "employees",
+        "on": "support_tickets.assigned_employee_id = employees.employee_id",
+        "join_type": "LEFT"
+      }
+    ],
+    "expected_metrics": [],
+    "expected_filters": [],
+    "expected_group_by": [],
+    "expected_order_by": [
+      {
+        "column": "support_tickets.ticket_id",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT st.ticket_id, st.priority, st.status, COALESCE(e.full_name, 'Unassigned') AS assigned_agent FROM support_tickets st LEFT JOIN employees e ON st.assigned_employee_id = e.employee_id ORDER BY st.ticket_id ASC;",
+    "expected_result": {
+      "columns": [
+        "ticket_id",
+        "priority",
+        "status",
+        "assigned_agent"
+      ],
+      "rows": [
+        [
+          1,
+          "high",
+          "resolved",
+          "Frank Castle"
+        ],
+        [
+          2,
+          "medium",
+          "resolved",
+          "Grace Hopper"
+        ],
+        [
+          3,
+          "critical",
+          "escalated",
+          "Grace Hopper"
+        ],
+        [
+          4,
+          "low",
+          "resolved",
+          "Jack Ryan"
+        ],
+        [
+          5,
+          "high",
+          "resolved",
+          "Frank Castle"
+        ],
+        [
+          6,
+          "critical",
+          "resolved",
+          "Jack Ryan"
+        ],
+        [
+          7,
+          "medium",
+          "open",
+          "Unassigned"
+        ],
+        [
+          8,
+          "high",
+          "resolved",
+          "Frank Castle"
+        ],
+        [
+          9,
+          "low",
+          "in_progress",
+          "Grace Hopper"
+        ],
+        [
+          10,
+          "critical",
+          "open",
+          "Unassigned"
+        ]
+      ],
+      "row_count": 10
+    },
+    "evaluation_category": "null_handling"
+  },
+  {
+    "question_id": "Q035",
+    "natural_language_question": "Count total tickets, resolved tickets, and average satisfaction score (only where rated) per ticket priority.",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Group support_tickets by priority counting non-null resolved_at and averaging non-null satisfaction_score.",
+      "grain": "support_tickets.priority",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "support_tickets"
+    ],
+    "required_columns": [
+      "support_tickets.priority",
+      "support_tickets.ticket_id",
+      "support_tickets.resolved_at",
+      "support_tickets.satisfaction_score"
+    ],
+    "required_joins": [],
+    "expected_metrics": [
+      {
+        "expression": "COUNT(ticket_id)",
+        "aggregation": "COUNT",
+        "alias": "total_tickets"
+      },
+      {
+        "expression": "COUNT(resolved_at)",
+        "aggregation": "COUNT",
+        "alias": "resolved_tickets"
+      },
+      {
+        "expression": "ROUND(AVG(satisfaction_score), 2)",
+        "aggregation": "AVG",
+        "alias": "avg_csat"
+      }
+    ],
+    "expected_filters": [],
+    "expected_group_by": [
+      "support_tickets.priority"
+    ],
+    "expected_order_by": [
+      {
+        "column": "total_tickets",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT priority, COUNT(ticket_id) AS total_tickets, COUNT(resolved_at) AS resolved_tickets, ROUND(AVG(satisfaction_score), 2) AS avg_csat FROM support_tickets GROUP BY priority ORDER BY total_tickets DESC;",
+    "expected_result": {
+      "columns": [
+        "priority",
+        "total_tickets",
+        "resolved_tickets",
+        "avg_csat"
+      ],
+      "rows": [
+        [
+          "high",
+          3,
+          3,
+          4.1
+        ],
+        [
+          "critical",
+          3,
+          1,
+          4.6
+        ],
+        [
+          "medium",
+          2,
+          1,
+          4.2
+        ],
+        [
+          "low",
+          2,
+          1,
+          5.0
+        ]
+      ],
+      "row_count": 4
+    },
+    "evaluation_category": "null_handling"
+  },
+  {
+    "question_id": "Q036",
+    "natural_language_question": "Compute net line-item revenue per order for completed orders taking nullable discount_rate into account.",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Compute SUM(quantity * unit_price * (1 - COALESCE(discount_rate, 0))) per completed order.",
+      "grain": "orders.order_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "orders",
+      "order_items"
+    ],
+    "required_columns": [
+      "orders.order_id",
+      "orders.status",
+      "order_items.quantity",
+      "order_items.unit_price",
+      "order_items.discount_rate"
+    ],
+    "required_joins": [
+      {
+        "left_table": "orders",
+        "right_table": "order_items",
+        "on": "orders.order_id = order_items.order_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "ROUND(SUM(oi.quantity * oi.unit_price * (1.0 - COALESCE(oi.discount_rate, 0.0))), 2)",
+        "aggregation": "SUM",
+        "alias": "net_item_revenue"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "orders.order_id"
+    ],
+    "expected_order_by": [
+      {
+        "column": "net_item_revenue",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT o.order_id, ROUND(SUM(oi.quantity * oi.unit_price * (1.0 - COALESCE(oi.discount_rate, 0.0))), 2) AS net_item_revenue FROM orders o JOIN order_items oi ON o.order_id = oi.order_id WHERE o.status = 'completed' GROUP BY o.order_id ORDER BY net_item_revenue DESC;",
+    "expected_result": {
+      "columns": [
+        "order_id",
+        "net_item_revenue"
+      ],
+      "rows": [
+        [
+          115,
+          8960.0
+        ],
+        [
+          107,
+          7990.0
+        ],
+        [
+          105,
+          7125.0
+        ],
+        [
+          112,
+          6800.0
+        ],
+        [
+          101,
+          5860.0
+        ],
+        [
+          111,
+          4825.0
+        ],
+        [
+          109,
+          4000.0
+        ],
+        [
+          102,
+          3400.0
+        ],
+        [
+          116,
+          2385.0
+        ],
+        [
+          103,
+          1965.0
+        ],
+        [
+          114,
+          1560.0
+        ],
+        [
+          110,
+          1030.0
+        ],
+        [
+          106,
+          505.0
+        ]
+      ],
+      "row_count": 13
+    },
+    "evaluation_category": "null_handling"
+  },
+  {
+    "question_id": "Q037",
+    "natural_language_question": "Show total completed revenue and number of orders by product category.",
+    "difficulty_level": "easy",
+    "expected_intent": {
+      "summary": "Join categories -> products -> order_items -> orders for completed orders and aggregate revenue and distinct orders.",
+      "grain": "categories.category_name",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "categories",
+      "products",
+      "order_items",
+      "orders"
+    ],
+    "required_columns": [
+      "categories.category_name",
+      "order_items.quantity",
+      "order_items.unit_price",
+      "orders.order_id",
+      "orders.status"
+    ],
+    "required_joins": [
+      {
+        "left_table": "order_items",
+        "right_table": "orders",
+        "on": "order_items.order_id = orders.order_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "order_items",
+        "right_table": "products",
+        "on": "order_items.product_id = products.product_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "products",
+        "right_table": "categories",
+        "on": "products.category_id = categories.category_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "COUNT(DISTINCT orders.order_id)",
+        "aggregation": "COUNT",
+        "alias": "order_count"
+      },
+      {
+        "expression": "SUM(order_items.quantity * order_items.unit_price)",
+        "aggregation": "SUM",
+        "alias": "category_revenue"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "categories.category_name"
+    ],
+    "expected_order_by": [
+      {
+        "column": "category_revenue",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT c.category_name, COUNT(DISTINCT o.order_id) AS order_count, SUM(oi.quantity * oi.unit_price) AS category_revenue FROM order_items oi JOIN orders o ON oi.order_id = o.order_id JOIN products p ON oi.product_id = p.product_id JOIN categories c ON p.category_id = c.category_id WHERE o.status = 'completed' GROUP BY c.category_name ORDER BY category_revenue DESC;",
+    "expected_result": {
+      "columns": [
+        "category_name",
+        "order_count",
+        "category_revenue"
+      ],
+      "rows": [
+        [
+          "Cloud Analytics",
+          7,
+          27300.0
+        ],
+        [
+          "Hardware",
+          4,
+          17000.0
+        ],
+        [
+          "Security Suites",
+          7,
+          11100.0
+        ],
+        [
+          "Accessories",
+          7,
+          2560.0
+        ]
+      ],
+      "row_count": 4
+    },
+    "evaluation_category": "multi_table_analytics"
+  },
+  {
+    "question_id": "Q038",
+    "natural_language_question": "For each customer segment, show total customers, completed orders, total completed revenue, and total support tickets.",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Combine customer counts, completed order metrics, and ticket counts per segment without fan-out duplication.",
+      "grain": "customers.segment",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "customers",
+      "orders",
+      "support_tickets"
+    ],
+    "required_columns": [
+      "customers.segment",
+      "customers.customer_id",
+      "orders.total_amount",
+      "orders.status",
+      "support_tickets.ticket_id"
+    ],
+    "required_joins": [
+      {
+        "left_table": "customers",
+        "right_table": "orders",
+        "on": "customers.customer_id = orders.customer_id",
+        "join_type": "LEFT"
+      },
+      {
+        "left_table": "customers",
+        "right_table": "support_tickets",
+        "on": "customers.customer_id = support_tickets.customer_id",
+        "join_type": "LEFT"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "COUNT(DISTINCT customers.customer_id)",
+        "aggregation": "COUNT",
+        "alias": "customer_count"
+      },
+      {
+        "expression": "SUM(orders.total_amount)",
+        "aggregation": "SUM",
+        "alias": "completed_revenue"
+      },
+      {
+        "expression": "COUNT(DISTINCT support_tickets.ticket_id)",
+        "aggregation": "COUNT",
+        "alias": "ticket_count"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "customers.segment"
+    ],
+    "expected_order_by": [
+      {
+        "column": "completed_revenue",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "WITH seg_orders AS (SELECT c.segment, COUNT(DISTINCT o.order_id) AS completed_orders, COALESCE(SUM(o.total_amount), 0) AS completed_revenue FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id AND o.status = 'completed' GROUP BY c.segment), seg_tickets AS (SELECT c.segment, COUNT(st.ticket_id) AS ticket_count FROM customers c LEFT JOIN support_tickets st ON c.customer_id = st.customer_id GROUP BY c.segment), seg_cust AS (SELECT segment, COUNT(customer_id) AS customer_count FROM customers GROUP BY segment) SELECT sc.segment, sc.customer_count, so.completed_orders, so.completed_revenue, st.ticket_count FROM seg_cust sc JOIN seg_orders so ON sc.segment = so.segment JOIN seg_tickets st ON sc.segment = st.segment ORDER BY so.completed_revenue DESC;",
+    "expected_result": {
+      "columns": [
+        "segment",
+        "customer_count",
+        "completed_orders",
+        "completed_revenue",
+        "ticket_count"
+      ],
+      "rows": [
+        [
+          "Enterprise",
+          5,
+          8,
+          50200.0,
+          6
+        ],
+        [
+          "Mid-Market",
+          3,
+          2,
+          4430.0,
+          2
+        ],
+        [
+          "SMB",
+          4,
+          3,
+          3095.0,
+          2
+        ]
+      ],
+      "row_count": 3
+    },
+    "evaluation_category": "multi_table_analytics"
+  },
+  {
+    "question_id": "Q039",
+    "natural_language_question": "List orders whose total amount does not match the sum of their paid payments, along with customer name.",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Reconcile orders against paid payments by LEFT JOIN and HAVING/WHERE mismatch.",
+      "grain": "orders.order_id",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "orders",
+      "payments",
+      "customers"
+    ],
+    "required_columns": [
+      "orders.order_id",
+      "customers.customer_name",
+      "orders.total_amount",
+      "payments.amount",
+      "payments.payment_status"
+    ],
+    "required_joins": [
+      {
+        "left_table": "orders",
+        "right_table": "customers",
+        "on": "orders.customer_id = customers.customer_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "orders",
+        "right_table": "payments",
+        "on": "orders.order_id = payments.order_id",
+        "join_type": "LEFT"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "COALESCE(SUM(payments.amount), 0)",
+        "aggregation": "SUM",
+        "alias": "paid_amount"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "payments.payment_status",
+        "operator": "=",
+        "value": "paid",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "orders.order_id",
+      "customers.customer_name",
+      "orders.total_amount"
+    ],
+    "expected_order_by": [
+      {
+        "column": "orders.order_id",
+        "direction": "ASC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT o.order_id, c.customer_name, o.total_amount, COALESCE(SUM(CASE WHEN p.payment_status = 'paid' THEN p.amount ELSE 0 END), 0) AS paid_amount FROM orders o JOIN customers c ON o.customer_id = c.customer_id LEFT JOIN payments p ON o.order_id = p.order_id GROUP BY o.order_id, c.customer_name, o.total_amount HAVING ABS(o.total_amount - COALESCE(SUM(CASE WHEN p.payment_status = 'paid' THEN p.amount ELSE 0 END), 0)) > 0.01 ORDER BY o.order_id ASC;",
+    "expected_result": {
+      "columns": [
+        "order_id",
+        "customer_name",
+        "total_amount",
+        "paid_amount"
+      ],
+      "rows": [
+        [
+          104,
+          "Umbrella GmbH",
+          1500.0,
+          0
+        ],
+        [
+          108,
+          "Wayne Retail",
+          1200.0,
+          0
+        ],
+        [
+          113,
+          "Stark Labs",
+          2500.0,
+          0
+        ]
+      ],
+      "row_count": 3
+    },
+    "evaluation_category": "multi_table_analytics"
+  },
+  {
+    "question_id": "Q040",
+    "natural_language_question": "For each department, show employee headcount, total salary payroll, and percentage of annual budget spent on salaries.",
+    "difficulty_level": "medium",
+    "expected_intent": {
+      "summary": "Join departments and employees to calculate headcount, payroll sum, and payroll/annual_budget percentage.",
+      "grain": "departments.department_name",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "departments",
+      "employees"
+    ],
+    "required_columns": [
+      "departments.department_name",
+      "departments.annual_budget",
+      "employees.employee_id",
+      "employees.salary"
+    ],
+    "required_joins": [
+      {
+        "left_table": "departments",
+        "right_table": "employees",
+        "on": "departments.department_id = employees.department_id",
+        "join_type": "LEFT"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "COUNT(employees.employee_id)",
+        "aggregation": "COUNT",
+        "alias": "headcount"
+      },
+      {
+        "expression": "SUM(employees.salary)",
+        "aggregation": "SUM",
+        "alias": "total_payroll"
+      },
+      {
+        "expression": "ROUND(100.0 * SUM(employees.salary) / departments.annual_budget, 2)",
+        "aggregation": "SUM",
+        "alias": "budget_utilization_pct"
+      }
+    ],
+    "expected_filters": [],
+    "expected_group_by": [
+      "departments.department_id",
+      "departments.department_name",
+      "departments.annual_budget"
+    ],
+    "expected_order_by": [
+      {
+        "column": "budget_utilization_pct",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "SELECT d.department_name, COUNT(e.employee_id) AS headcount, COALESCE(SUM(e.salary), 0) AS total_payroll, ROUND(100.0 * COALESCE(SUM(e.salary), 0) / d.annual_budget, 2) AS budget_utilization_pct FROM departments d LEFT JOIN employees e ON d.department_id = e.department_id GROUP BY d.department_id, d.department_name, d.annual_budget ORDER BY budget_utilization_pct DESC;",
+    "expected_result": {
+      "columns": [
+        "department_name",
+        "headcount",
+        "total_payroll",
+        "budget_utilization_pct"
+      ],
+      "rows": [
+        [
+          "Customer Support",
+          3,
+          269000.0,
+          28.32
+        ],
+        [
+          "Sales",
+          3,
+          465000.0,
+          25.83
+        ],
+        [
+          "Finance",
+          1,
+          136000.0,
+          18.89
+        ],
+        [
+          "Engineering",
+          2,
+          393000.0,
+          16.38
+        ],
+        [
+          "Operations",
+          1,
+          124000.0,
+          11.27
+        ]
+      ],
+      "row_count": 5
+    },
+    "evaluation_category": "multi_table_analytics"
+  },
+  {
+    "question_id": "Q041",
+    "natural_language_question": "Identify the top 3 Enterprise customers by completed profit generated across all their purchased items.",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Join customers, orders, order_items, products; filter Enterprise segment and completed orders; compute profit and limit 3.",
+      "grain": "customers.customer_name",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "customers",
+      "orders",
+      "order_items",
+      "products"
+    ],
+    "required_columns": [
+      "customers.customer_name",
+      "customers.segment",
+      "orders.status",
+      "order_items.quantity",
+      "order_items.unit_price",
+      "products.cost_price"
+    ],
+    "required_joins": [
+      {
+        "left_table": "customers",
+        "right_table": "orders",
+        "on": "customers.customer_id = orders.customer_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "orders",
+        "right_table": "order_items",
+        "on": "orders.order_id = order_items.order_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "order_items",
+        "right_table": "products",
+        "on": "order_items.product_id = products.product_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "SUM((order_items.unit_price - products.cost_price) * order_items.quantity)",
+        "aggregation": "SUM",
+        "alias": "total_profit"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "customers.segment",
+        "operator": "=",
+        "value": "Enterprise",
+        "kind": "value"
+      },
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "customers.customer_id",
+      "customers.customer_name"
+    ],
+    "expected_order_by": [
+      {
+        "column": "total_profit",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": 3,
+    "reference_sql": "SELECT c.customer_name, SUM((oi.unit_price - p.cost_price) * oi.quantity) AS total_profit FROM customers c JOIN orders o ON c.customer_id = o.customer_id JOIN order_items oi ON o.order_id = oi.order_id JOIN products p ON oi.product_id = p.product_id WHERE c.segment = 'Enterprise' AND o.status = 'completed' GROUP BY c.customer_id, c.customer_name ORDER BY total_profit DESC LIMIT 3;",
+    "expected_result": {
+      "columns": [
+        "customer_name",
+        "total_profit"
+      ],
+      "rows": [
+        [
+          "Acme Corp",
+          11185.0
+        ],
+        [
+          "Massive Dynamic",
+          7190.0
+        ],
+        [
+          "Stark Labs",
+          6026.0
+        ]
+      ],
+      "row_count": 3
+    },
+    "evaluation_category": "multi_table_analytics"
+  },
+  {
+    "question_id": "Q042",
+    "natural_language_question": "Show each support agent's resolved ticket count, average CSAT score, and the total completed revenue of customers they supported.",
+    "difficulty_level": "hard",
+    "expected_intent": {
+      "summary": "Aggregate support agent ticket resolution metrics and distinct supported-customer completed revenue cleanly using CTEs.",
+      "grain": "employees.full_name",
+      "order_relevant": true
+    },
+    "required_tables": [
+      "employees",
+      "support_tickets",
+      "customers",
+      "orders"
+    ],
+    "required_columns": [
+      "employees.full_name",
+      "support_tickets.assigned_employee_id",
+      "support_tickets.resolved_at",
+      "support_tickets.satisfaction_score",
+      "orders.total_amount",
+      "orders.status"
+    ],
+    "required_joins": [
+      {
+        "left_table": "support_tickets",
+        "right_table": "employees",
+        "on": "support_tickets.assigned_employee_id = employees.employee_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "support_tickets",
+        "right_table": "customers",
+        "on": "support_tickets.customer_id = customers.customer_id",
+        "join_type": "INNER"
+      },
+      {
+        "left_table": "customers",
+        "right_table": "orders",
+        "on": "customers.customer_id = orders.customer_id",
+        "join_type": "INNER"
+      }
+    ],
+    "expected_metrics": [
+      {
+        "expression": "COUNT(support_tickets.ticket_id)",
+        "aggregation": "COUNT",
+        "alias": "resolved_tickets"
+      },
+      {
+        "expression": "ROUND(AVG(support_tickets.satisfaction_score), 2)",
+        "aggregation": "AVG",
+        "alias": "avg_csat"
+      },
+      {
+        "expression": "SUM(orders.total_amount)",
+        "aggregation": "SUM",
+        "alias": "supported_customer_revenue"
+      }
+    ],
+    "expected_filters": [
+      {
+        "column": "support_tickets.resolved_at",
+        "operator": "IS NOT NULL",
+        "value": null,
+        "kind": "value"
+      },
+      {
+        "column": "orders.status",
+        "operator": "=",
+        "value": "completed",
+        "kind": "value"
+      }
+    ],
+    "expected_group_by": [
+      "employees.employee_id",
+      "employees.full_name"
+    ],
+    "expected_order_by": [
+      {
+        "column": "resolved_tickets",
+        "direction": "DESC"
+      },
+      {
+        "column": "avg_csat",
+        "direction": "DESC"
+      }
+    ],
+    "expected_limit": null,
+    "reference_sql": "WITH agent_tickets AS (SELECT e.employee_id, e.full_name, COUNT(st.ticket_id) AS resolved_tickets, ROUND(AVG(st.satisfaction_score), 2) AS avg_csat FROM employees e JOIN support_tickets st ON e.employee_id = st.assigned_employee_id WHERE st.resolved_at IS NOT NULL GROUP BY e.employee_id, e.full_name), agent_cust_rev AS (SELECT DISTINCT st.assigned_employee_id AS employee_id, o.order_id, o.total_amount FROM support_tickets st JOIN orders o ON st.customer_id = o.customer_id WHERE st.resolved_at IS NOT NULL AND o.status = 'completed') SELECT at.full_name, at.resolved_tickets, at.avg_csat, COALESCE(SUM(acr.total_amount), 0) AS supported_customer_revenue FROM agent_tickets at LEFT JOIN agent_cust_rev acr ON at.employee_id = acr.employee_id GROUP BY at.employee_id, at.full_name, at.resolved_tickets, at.avg_csat ORDER BY at.resolved_tickets DESC, at.avg_csat DESC;",
+    "expected_result": {
+      "columns": [
+        "full_name",
+        "resolved_tickets",
+        "avg_csat",
+        "supported_customer_revenue"
+      ],
+      "rows": [
+        [
+          "Frank Castle",
+          3,
+          4.1,
+          34500.0
+        ],
+        [
+          "Jack Ryan",
+          2,
+          4.8,
+          26600.0
+        ],
+        [
+          "Grace Hopper",
+          1,
+          4.2,
+          7400.0
+        ]
+      ],
+      "row_count": 3
+    },
+    "evaluation_category": "multi_table_analytics"
+  }
+]
